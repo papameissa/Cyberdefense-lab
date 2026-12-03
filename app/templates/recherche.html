@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Recherche{% endblock %}
+{% block content %}
+<h1>Recherche de documents</h1>
+<form method="get" action="{{ url_for('recherche') }}" class="card">
+  <label for="q">Mot-cle</label>
+  <input id="q" name="q" value="{{ query }}">
+  <button type="submit">Rechercher</button>
+</form>
+{% if query %}
+  <p>Resultats pour : <strong>{{ query }}</strong></p>
+  {% if results %}
+    <ul>{% for r in results %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% else %}
+    <p>Aucun document trouve.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,155 @@
+name: DevSecOps
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: 1. Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rechercher des secrets dans tout l'historique Git
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact -v
+
+  sast:
+    name: 2. Code (Bandit) et tests unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer les outils
+        run: pip install -r app/requirements.txt pytest bandit
+      - name: Analyse statique du code (severite moyenne et plus = echec)
+        run: bandit -r app -x app/tests -ll
+      - name: Tests unitaires (authentification, CSRF, blocage, XSS, logs)
+        run: python -m pytest -q app/tests
+      - name: Bandit detecte bien du code vulnerable
+        run: |
+          if bandit -q -ll tests/fixtures/vulnerable_code.py; then
+            echo "Bandit aurait du echouer !"; exit 1
+          fi
+
+  sca:
+    name: 3. Dependances (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rechercher des vulnerabilites connues (CVE)
+        run: |
+          pip install pip-audit
+          pip-audit -r app/requirements.txt
+
+  network:
+    name: 4. Reseau et Infrastructure as Code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lint YAML
+        run: |
+          pip install yamllint
+          yamllint -c .yamllint.yml .
+      - name: Politique reseau (OSPF, pare-feu)
+        run: python3 tests/check_network.py
+      - name: Le controle detecte bien une config non conforme
+        run: |
+          if python3 tests/check_network.py --frr-dir tests/fixtures/insecure/frr --firewall tests/fixtures/insecure/firewall.sh; then
+            echo "Le controle aurait du echouer !"; exit 1
+          fi
+      - name: Mauvaises configurations du Dockerfile (Trivy)
+        run: docker run --rm -v "$PWD:/src" aquasec/trivy:latest config --exit-code 1 --severity HIGH,CRITICAL /src/app
+
+  build:
+    name: 5. Image Docker (Trivy + SBOM)
+    needs: [secrets, sast, sca]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t soc-portail:ci app
+      - name: Scanner l'image (HIGH et CRITICAL corrigeables = echec)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest
+          image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed soc-portail:ci
+      - name: Generer le SBOM (inventaire des composants)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest
+          image --format cyclonedx --output /out/sbom.cdx.json soc-portail:ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+  dast:
+    name: 6. Test dynamique (OWASP ZAP)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Demarrer l'application
+        run: |
+          docker build -t soc-portail:ci app
+          docker run -d --name portail -p 8000:8000 -e PORTAL_PASSWORD="$(openssl rand -hex 12)" soc-portail:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break; sleep 2; done
+      - name: Scan ZAP baseline
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8000 -r zap-rapport.html -J zap-rapport.json -I
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-zap
+          path: zap/
+
+  integration:
+    name: 7. Labo complet, attaques et detection
+    needs: [build, network]
+    runs-on: ubuntu-latest
+    env:
+      CLAB: sudo -E containerlab
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer Containerlab
+        run: bash -c "$(curl -sL https://get.containerlab.dev)"
+      - name: Generer les secrets du labo
+        run: make env
+      - name: Deployer le reseau, le portail et l'IDS
+        run: make deploy
+      - name: Verifier la segmentation reseau
+        run: make test-fw
+      - name: Trafic legitime puis scenario d'attaque
+        run: |
+          make trafic
+          make attaque
+      - name: Verifier que chaque attaque est detectee
+        run: make test-detection
+      - name: Recuperer les journaux
+        if: always()
+        run: |
+          mkdir -p journaux
+          docker exec soc-suricata cat /var/log/suricata/eve.json > journaux/eve.json || true
+          docker exec soc-portail cat /var/log/app/app.json > journaux/app.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journaux-labo
+          path: journaux/
+      - name: Arreter le labo
+        if: always()
+        run: make destroy

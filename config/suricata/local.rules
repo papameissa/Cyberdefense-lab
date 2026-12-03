@@ -1,0 +1,16 @@
+# Regles de detection du labo SOC (Suricata 7)
+# Suricata ecoute l'interface Internet du pare-feu : il voit aussi ce que le pare-feu bloque.
+
+alert icmp any any -> $HOME_NET any (msg:"SOC - Ping depuis Internet vers le reseau interne"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
+
+alert tcp any any -> $HOME_NET any (msg:"SOC - Scan de ports (rafale de SYN)"; flags:S,12; threshold: type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:1000002; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"SOC - Tentative d'injection SQL"; flow:to_server,established; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:1000003; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"SOC - Tentative de XSS"; flow:to_server,established; http.uri; content:"<script"; nocase; classtype:web-application-attack; sid:1000004; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"SOC - Outil d'attaque detecte (User-Agent)"; flow:to_server,established; http.user_agent; pcre:"/(sqlmap|nikto|nmap|gobuster|hydra|wpscan|dirbuster)/i"; classtype:web-application-attack; sid:1000005; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"SOC - Force brute sur /login"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/login"; threshold: type threshold, track by_src, count 10, seconds 60; classtype:attempted-user; sid:1000006; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"SOC - Tentative de path traversal"; flow:to_server,established; http.uri.raw; content:"../"; classtype:web-application-attack; sid:1000007; rev:1;)

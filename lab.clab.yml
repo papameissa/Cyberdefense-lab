@@ -1,0 +1,80 @@
+# Labo SOC : Internet -> pare-feu (+ IDS Suricata) -> DMZ / LAN interne (OSPF)
+name: soc
+
+topology:
+  nodes:
+    # Segment "Internet" (pont Linux cree par `make bridge`)
+    br-inet:
+      kind: bridge
+
+    # ---------- Pare-feu perimetrique (iptables) ----------
+    fw:
+      kind: linux
+      image: nicolaka/netshoot:latest
+      cmd: sleep infinity
+      binds:
+        - config/fw/firewall.sh:/config/firewall.sh:ro
+      exec:
+        - ip addr add 203.0.113.1/24 dev eth1
+        - ip addr add 172.16.50.1/24 dev eth2
+        - ip addr add 10.0.30.2/30 dev eth3
+        - ip route add 192.168.10.0/24 via 10.0.30.1
+        - ip route add 10.0.12.0/30 via 10.0.30.1
+        - sysctl -w net.ipv4.ip_forward=1
+        - sh /config/firewall.sh
+
+    # ---------- Reseau interne : 2 routeurs FRR en OSPF ----------
+    core:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - config/frr/daemons:/etc/frr/daemons
+        - config/frr/vtysh.conf:/etc/frr/vtysh.conf
+        - config/frr/core/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+    access:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - config/frr/daemons:/etc/frr/daemons
+        - config/frr/vtysh.conf:/etc/frr/vtysh.conf
+        - config/frr/access/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+
+    # ---------- DMZ : hote reseau du portail web ----------
+    # Le conteneur de l'application partage la pile reseau de ce noeud (make app)
+    dmz:
+      kind: linux
+      image: nicolaka/netshoot:latest
+      cmd: sleep infinity
+      exec:
+        - ip addr add 172.16.50.10/24 dev eth1
+        - ip route replace default via 172.16.50.1
+
+    # ---------- Poste d'un employe ----------
+    pc1:
+      kind: linux
+      image: nicolaka/netshoot:latest
+      cmd: sleep infinity
+      exec:
+        - ip addr add 192.168.10.10/24 dev eth1
+        - ip route replace default via 192.168.10.1
+
+    # ---------- Attaquant sur Internet ----------
+    attacker:
+      kind: linux
+      image: nicolaka/netshoot:latest
+      cmd: sleep infinity
+      exec:
+        - ip addr add 203.0.113.66/24 dev eth1
+        - ip route replace default via 203.0.113.1
+
+  links:
+    - endpoints: ["fw:eth1", "br-inet:fw-eth1"]         # Internet 203.0.113.0/24
+    - endpoints: ["attacker:eth1", "br-inet:att-eth1"]
+    - endpoints: ["fw:eth2", "dmz:eth1"]                # DMZ 172.16.50.0/24
+    - endpoints: ["fw:eth3", "core:eth1"]               # transit 10.0.30.0/30
+    - endpoints: ["core:eth2", "access:eth1"]           # OSPF 10.0.12.0/30
+    - endpoints: ["access:eth2", "pc1:eth1"]            # LAN 192.168.10.0/24

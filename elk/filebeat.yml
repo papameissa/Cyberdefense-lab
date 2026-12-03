@@ -1,0 +1,53 @@
+filebeat.inputs:
+  # Journaux de l'application (deja au format ECS)
+  - type: filestream
+    id: portail-app
+    paths:
+      - /logs/app/*.json
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+    fields:
+      log_source: app
+    fields_under_root: true
+
+  # Alertes et metadonnees reseau de Suricata
+  - type: filestream
+    id: suricata-eve
+    paths:
+      - /logs/suricata/eve.json
+    parsers:
+      - ndjson:
+          target: suricata
+          add_error_key: true
+    fields:
+      log_source: suricata
+    fields_under_root: true
+
+processors:
+  # Les statistiques et les flux bruts surchargent la machine sans valeur pour le SOC
+  - drop_event:
+      when:
+        or:
+          - equals:
+              suricata.event_type: stats
+          - equals:
+              suricata.event_type: flow
+  # Champs ECS communs : une seule requete pour correler Suricata et l'application
+  - copy_fields:
+      fields:
+        - from: suricata.src_ip
+          to: source.ip
+        - from: suricata.dest_ip
+          to: destination.ip
+      fail_on_error: false
+      ignore_missing: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  username: filebeat_writer
+  password: "${FILEBEAT_PASSWORD}"
+
+logging.level: warning

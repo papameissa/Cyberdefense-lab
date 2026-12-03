@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Mon espace{% endblock %}
+{% block content %}
+<h1>Bonjour {{ current_user }}</h1>
+<h2>Documents disponibles</h2>
+<ul>
+  {% for doc in documents %}<li>{{ doc }}</li>{% endfor %}
+</ul>
+{% endblock %}
