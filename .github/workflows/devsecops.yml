@@ -13,7 +13,7 @@ jobs:
     name: 1. Secrets (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Rechercher des secrets dans tout l'historique Git
@@ -23,7 +23,7 @@ jobs:
     name: 2. Code (Bandit) et tests unitaires
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -43,7 +43,7 @@ jobs:
     name: 3. Dependances (pip-audit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -56,7 +56,7 @@ jobs:
     name: 4. Reseau et Infrastructure as Code
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -79,7 +79,7 @@ jobs:
     needs: [secrets, sast, sca]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Construire l'image
         run: docker build -t soc-portail:ci app
       - name: Scanner l'image (HIGH et CRITICAL corrigeables = echec)
@@ -100,7 +100,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Demarrer l'application
         run: |
           docker build -t soc-portail:ci app
@@ -124,7 +124,7 @@ jobs:
     env:
       CLAB: sudo -E containerlab
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Installer Containerlab
         run: bash -c "$(curl -sL https://get.containerlab.dev)"
       - name: Generer les secrets du labo
