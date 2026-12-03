@@ -66,9 +66,9 @@ ids: ## (Re)demarrer Suricata sur l'interface Internet du pare-feu
 	docker run -d --name soc-suricata \
 	  --network container:clab-soc-fw \
 	  --cap-add NET_ADMIN --cap-add NET_RAW --cap-add SYS_NICE \
-	  -v $(CURDIR)/config/suricata/local.rules:/etc/suricata/rules/local.rules:ro \
+	  -v $(CURDIR)/config/suricata/local.rules:/rules/local.rules:ro \
 	  -v $(CURDIR)/logs/suricata:/var/log/suricata \
-	  $(SURICATA_IMG) -i eth1 -k none -S /etc/suricata/rules/local.rules
+	  $(SURICATA_IMG) -i eth1 -k none -S /rules/local.rules
 
 status: ## Etat du labo
 	@$(CLAB) inspect -t $(LAB) || true
