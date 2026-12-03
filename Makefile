@@ -41,7 +41,7 @@ bridge: ## Creer le segment "Internet" (pont Linux br-inet)
 
 logs:
 	@mkdir -p logs/app logs/suricata
-	@chmod 777 logs/app logs/suricata
+	@chmod 777 logs/app logs/suricata 2>/dev/null || true
 
 build: ## Construire l'image du portail
 	docker build -t $(APP_IMG) app
