@@ -55,11 +55,11 @@ EOF
 }
 
 echo "2. Regles de detection"
-create_rule soc-bruteforce "SOC - Force brute sur le portail" \
+create_rule 5b1f0c2a-50c0-4000-8000-000000000001 "SOC - Force brute sur le portail" \
   '{"query":{"term":{"event.action":"login_failure"}}}' 5
-create_rule soc-lockout "SOC - Adresse bloquee apres echecs" \
+create_rule 5b1f0c2a-50c0-4000-8000-000000000002 "SOC - Adresse bloquee apres echecs" \
   '{"query":{"term":{"event.action":"login_blocked"}}}' 1
-create_rule soc-ids "SOC - Alerte Suricata" \
+create_rule 5b1f0c2a-50c0-4000-8000-000000000003 "SOC - Alerte Suricata" \
   '{"query":{"term":{"suricata.event_type":"alert"}}}' 1
 
 echo
