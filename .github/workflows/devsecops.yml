@@ -90,7 +90,7 @@ jobs:
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:latest
           image --format cyclonedx --output /out/sbom.cdx.json soc-portail:ci
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.cdx.json
@@ -111,7 +111,7 @@ jobs:
           mkdir -p zap && chmod 777 zap
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:8000 -r zap-rapport.html -J zap-rapport.json -I
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rapport-zap
@@ -145,7 +145,7 @@ jobs:
           mkdir -p journaux
           docker exec soc-suricata cat /var/log/suricata/eve.json > journaux/eve.json || true
           docker exec soc-portail cat /var/log/app/app.json > journaux/app.json || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: journaux-labo
