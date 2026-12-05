@@ -1,4 +1,4 @@
-# Demons FRR actives (zebra, staticd et mgmtd demarrent toujours)
+# zebra, staticd and mgmtd always start; only ospfd has to be enabled
 ospfd=yes
 bgpd=no
 vtysh_enable=yes

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifie la segmentation reseau imposee par le pare-feu.
+# Checks the network segmentation enforced by the firewall.
 set -u
 ATT=clab-soc-attacker; PC=clab-soc-pc1; DMZ=clab-soc-dmz
 APP=172.16.50.10

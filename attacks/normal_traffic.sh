@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Trafic legitime d'un employe (pc1, 192.168.10.10) : sert de reference dans Kibana.
+# Legitimate employee traffic (pc1, 192.168.10.10), used as a baseline in Kibana.
 set -u
 PC=clab-soc-pc1
 URL="http://172.16.50.10:8000"
@@ -16,6 +16,6 @@ for round in 1 2 3; do
   sleep 1
 done
 
-# Une faute de frappe, puis la bonne saisie : comportement humain normal
+# One typo, then the correct password: normal user behaviour
 echo "Faute de frappe -> HTTP $(docker exec "$PC" sh /tmp/login.sh "$URL" "$PORTAL_USER" "erreur")"
 echo "Bonne saisie    -> HTTP $(docker exec "$PC" sh /tmp/login.sh "$URL" "$PORTAL_USER" "$PORTAL_PASSWORD")"

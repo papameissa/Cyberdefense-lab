@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cree la vue de donnees et les regles de detection dans Kibana (a lancer via `make kibana-setup`)
+# Creates the Kibana data view and detection rules (run via `make kibana-setup`)
 set -u
 KB=http://localhost:5601
 : "${ELASTIC_PASSWORD:?Lance ce script via make (variables du fichier .env)}"
@@ -18,7 +18,7 @@ kb -X POST "$KB/api/data_views/data_view" -d '{
   "data_view": {"id": "soc-logs", "title": "filebeat-*", "name": "SOC - tous les journaux", "timeFieldName": "@timestamp"}
 }' >/dev/null && echo "   OK"
 
-# Regle de type "Elasticsearch query" : declenchee quand le nombre de resultats depasse un seuil
+# Elasticsearch query rule: fires when the hit count reaches the threshold
 create_rule() {
   local id="$1" name="$2" query="$3" threshold="$4"
   local body

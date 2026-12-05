@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Scenario d'attaque lance depuis le poste "attaquant" sur Internet (203.0.113.66).
-# Chaque etape doit etre detectee par Suricata et/ou l'application, puis visible dans Kibana.
+# Attack scenario launched from the Internet attacker (203.0.113.66).
+# Each step must be detected by Suricata and/or the application.
 set -u
 ATT=clab-soc-attacker
 TARGET=172.16.50.10

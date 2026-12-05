@@ -1,5 +1,5 @@
 filebeat.inputs:
-  # Journaux de l'application (deja au format ECS)
+  # Application logs (already ECS-formatted)
   - type: filestream
     id: portail-app
     paths:
@@ -13,7 +13,7 @@ filebeat.inputs:
       log_source: app
     fields_under_root: true
 
-  # Alertes et metadonnees reseau de Suricata
+  # Suricata alerts and network metadata
   - type: filestream
     id: suricata-eve
     paths:
@@ -27,7 +27,7 @@ filebeat.inputs:
     fields_under_root: true
 
 processors:
-  # Les statistiques et les flux bruts surchargent la machine sans valeur pour le SOC
+  # Drop stats and flow records: high volume, little SOC value
   - drop_event:
       when:
         or:
@@ -35,7 +35,7 @@ processors:
               suricata.event_type: stats
           - equals:
               suricata.event_type: flow
-  # Champs ECS communs : une seule requete pour correler Suricata et l'application
+  # Map Suricata IPs to ECS fields so both sources correlate in one query
   - copy_fields:
       fields:
         - from: suricata.src_ip

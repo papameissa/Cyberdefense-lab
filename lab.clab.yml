@@ -1,13 +1,13 @@
-# Labo SOC : Internet -> pare-feu (+ IDS Suricata) -> DMZ / LAN interne (OSPF)
+# SOC lab: Internet -> firewall (+ Suricata IDS) -> DMZ / internal LAN (OSPF)
 name: soc
 
 topology:
   nodes:
-    # Segment "Internet" (pont Linux cree par `make bridge`)
+    # "Internet" segment (Linux bridge created by `make bridge`)
     br-inet:
       kind: bridge
 
-    # ---------- Pare-feu perimetrique (iptables) ----------
+    # Perimeter firewall (iptables)
     fw:
       kind: linux
       image: nicolaka/netshoot:latest
@@ -23,7 +23,7 @@ topology:
         - sysctl -w net.ipv4.ip_forward=1
         - sh /config/firewall.sh
 
-    # ---------- Reseau interne : 2 routeurs FRR en OSPF ----------
+    # Internal network: two FRR routers running OSPF
     core:
       kind: linux
       image: quay.io/frrouting/frr:9.1.0
@@ -43,8 +43,8 @@ topology:
       exec:
         - sysctl -w net.ipv4.ip_forward=1
 
-    # ---------- DMZ : hote reseau du portail web ----------
-    # Le conteneur de l'application partage la pile reseau de ce noeud (make app)
+    # DMZ: network namespace for the portal
+    # The app container shares this node's network stack (make app)
     dmz:
       kind: linux
       image: nicolaka/netshoot:latest
@@ -53,7 +53,7 @@ topology:
         - ip addr add 172.16.50.10/24 dev eth1
         - ip route replace default via 172.16.50.1
 
-    # ---------- Poste d'un employe ----------
+    # Employee workstation
     pc1:
       kind: linux
       image: nicolaka/netshoot:latest
@@ -62,7 +62,7 @@ topology:
         - ip addr add 192.168.10.10/24 dev eth1
         - ip route replace default via 192.168.10.1
 
-    # ---------- Attaquant sur Internet ----------
+    # Internet attacker
     attacker:
       kind: linux
       image: nicolaka/netshoot:latest

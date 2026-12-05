@@ -1,5 +1,5 @@
 #!/bin/bash
-# Initialisation de la securite d'Elasticsearch (execute une fois par le service "setup")
+# One-off Elasticsearch security bootstrap, run by the "setup" service
 set -euo pipefail
 ES=http://elasticsearch:9200
 

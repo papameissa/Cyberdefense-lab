@@ -1,6 +1,5 @@
-# Stack ELK allegee pour une machine de 4 Go de RAM
-# Securite : authentification activee, ports exposes uniquement sur 127.0.0.1,
-# un compte dedie a moindre privilege pour Filebeat.
+# Lightweight ELK stack sized for a 4 GB RAM host.
+# Authentication enabled, ports bound to 127.0.0.1, least-privilege Filebeat account.
 name: soc-elk
 
 services:

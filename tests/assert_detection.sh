@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Verifie que chaque attaque du scenario a bien ete detectee.
+# Checks that every attack in the scenario was detected.
 set -u
 FAILS=0
-sleep 5  # laisse le temps a Suricata d'ecrire ses alertes
+sleep 5  # give Suricata time to flush its alerts
 
 EVE=$(docker exec soc-suricata cat /var/log/suricata/eve.json 2>/dev/null || true)
 APPLOG=$(docker exec soc-portail cat /var/log/app/app.json 2>/dev/null || true)
